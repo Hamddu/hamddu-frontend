@@ -672,7 +672,7 @@ export default function TutorialVideoScreen() {
               {imageUploading ? (
                 <ActivityIndicator color={PRIMARY} />
               ) : certImage ? (
-                <Image source={{ uri: certImage.url }} style={styles.photoPreview} resizeMode="cover" />
+                <Image source={{ uri: certImage.url }} style={styles.photoPreview} resizeMode="contain" />
               ) : (
                 <>
                   <Text style={styles.photoBtnIcon}>📷</Text>
@@ -1100,7 +1100,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   photoBtn: {
-    height: 100,
+    height: 248,
     borderRadius: 14,
     borderWidth: 1.5,
     borderColor: LINE,

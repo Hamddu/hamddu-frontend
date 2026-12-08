@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  Image,
   Modal,
   ScrollView,
   StatusBar,
@@ -17,6 +16,7 @@ import * as AppleAuthentication from "expo-apple-authentication";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import LoginCharacter from "../../assets/login/character.svg";
 import LoginFire from "../../assets/login/fire.svg";
+import GoogleIcon from "../../assets/login/google.svg";
 import NaverIcon from "../../assets/login/naver.svg";
 import YarnBottom from "../../assets/login/yarn-bottom.svg";
 import YarnLeft from "../../assets/login/yarn-left.svg";
@@ -24,8 +24,6 @@ import YarnTop from "../../assets/login/yarn-top.svg";
 import { isAppleLoginAvailable, loginWithApple, loginWithOAuth } from "../api/auth.api";
 import { PRIVACY_POLICY, TERMS_OF_SERVICE } from "../constants/legal";
 import { useAuthStore } from "../store/authStore";
-
-const GOOGLE_ICON = require("../../assets/login/google.png");
 
 type Provider = "apple" | "google" | "naver";
 
@@ -68,6 +66,12 @@ export default function LoginScreen() {
   }
 
   const buttonSize = { height: 60 * scale, borderRadius: 30 * scale };
+  const providerIconSize = 22 * scale;
+  const providerIconPosition = {
+    left: 22 * scale,
+    width: providerIconSize,
+    height: providerIconSize,
+  };
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -123,10 +127,9 @@ export default function LoginScreen() {
             <ActivityIndicator size="small" color="#222222" />
           ) : (
             <>
-              <Image
-                source={GOOGLE_ICON}
-                style={[styles.providerIcon, { left: 22 * scale, width: 22 * scale, height: 23 * scale }]}
-              />
+              <View style={[styles.providerIcon, providerIconPosition]}>
+                <GoogleIcon width={providerIconSize} height={providerIconSize} />
+              </View>
               <Text style={[styles.buttonText, { fontSize: 19 * scale }]}>구글로 계속하기</Text>
             </>
           )}
@@ -144,8 +147,8 @@ export default function LoginScreen() {
             <ActivityIndicator size="small" color="#FFFFFF" />
           ) : (
             <>
-              <View style={[styles.providerIcon, { left: 22 * scale }]}>
-                <NaverIcon width={19 * scale} height={19 * scale} />
+              <View style={[styles.providerIcon, providerIconPosition]}>
+                <NaverIcon width={providerIconSize} height={providerIconSize} />
               </View>
               <Text style={[styles.buttonText, styles.naverText, { fontSize: 19 * scale }]}>네이버로 계속하기</Text>
             </>

@@ -7,11 +7,46 @@ const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? "https://api.hamddu.onli
 const MAX_DIMENSION = 1200;
 const COMPRESS_QUALITY = 0.75;
 
-export type PickAndUploadResult =
-  | { ok: true; url: string; mediaId: string }
-  | { ok: false; error: string };
-
 export type ImageSource = "gallery" | "camera";
+
+export type ImageUploadFailureReason =
+  | "cancelled"
+  | "permission_denied"
+  | "unauthenticated"
+  | "http_error"
+  | "invalid_response"
+  | "request_failed";
+
+export type PickAndUploadResult =
+  | { readonly ok: true; readonly url: string; readonly mediaId: string }
+  | {
+      readonly ok: false;
+      readonly reason: ImageUploadFailureReason;
+      readonly error: string;
+      readonly status?: number;
+    };
+
+class ImagePermissionDeniedError extends Error {
+  readonly name = "ImagePermissionDeniedError";
+
+  constructor(readonly source: ImageSource) {
+    super(source === "camera" ? "카메라 접근 권한이 필요해요." : "사진 접근 권한이 필요해요.");
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function parseJsonObject(rawBody: string): Record<string, unknown> | undefined {
+  try {
+    const parsed: unknown = JSON.parse(rawBody);
+    return isRecord(parsed) ? parsed : undefined;
+  } catch (error) {
+    if (error instanceof SyntaxError) return undefined;
+    throw error;
+  }
+}
 
 async function compressImage(
   uri: string,
@@ -42,7 +77,7 @@ export async function pickImage(
   if (source === "camera") {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
     if (!perm.granted) {
-      throw new Error("카메라 접근 권한이 필요해요.");
+      throw new ImagePermissionDeniedError("camera");
     }
     return ImagePicker.launchCameraAsync({
       mediaTypes: ["images"],
@@ -52,7 +87,7 @@ export async function pickImage(
 
   const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (!perm.granted) {
-    throw new Error("사진 접근 권한이 필요해요.");
+    throw new ImagePermissionDeniedError("gallery");
   }
   return ImagePicker.launchImageLibraryAsync({
     mediaTypes: ["images"],
@@ -67,7 +102,7 @@ export async function pickAndUploadImage(
     const result = await pickImage(source);
 
     if (result.canceled || !result.assets?.[0]) {
-      return { ok: false, error: "cancelled" };
+      return { ok: false, reason: "cancelled", error: "cancelled" };
     }
 
     const asset = result.assets[0];
@@ -79,7 +114,7 @@ export async function pickAndUploadImage(
 
     const token = useAuthStore.getState().accessToken;
     if (!token) {
-      return { ok: false, error: "로그인이 필요해요." };
+      return { ok: false, reason: "unauthenticated", error: "로그인이 필요해요." };
     }
 
     const form = new FormData();
@@ -87,7 +122,7 @@ export async function pickAndUploadImage(
       uri: compressedUri,
       name: `photo_${Date.now()}.jpg`,
       type: "image/jpeg",
-    } as any);
+    });
 
     const res = await fetch(`${API_BASE_URL}/api/media`, {
       method: "POST",
@@ -96,20 +131,50 @@ export async function pickAndUploadImage(
     });
 
     const rawBody = await res.text();
+    const parsed = parseJsonObject(rawBody);
 
     if (!res.ok) {
-      let parsed: any = {};
-      try { parsed = JSON.parse(rawBody); } catch {}
-      return { ok: false, error: `HTTP ${res.status}: ${parsed.error ?? parsed.message ?? rawBody}` };
+      const jsonMessage =
+        typeof parsed?.error === "string"
+          ? parsed.error
+          : typeof parsed?.message === "string"
+            ? parsed.message
+            : undefined;
+      const serverMessage = jsonMessage && jsonMessage.length > 0
+        ? jsonMessage
+        : rawBody.length > 0
+          ? rawBody
+          : "요청에 실패했어요.";
+      return {
+        ok: false,
+        reason: "http_error",
+        status: res.status,
+        error: `HTTP ${res.status}: ${serverMessage}`,
+      };
     }
 
-    const { url, id: mediaId } = JSON.parse(rawBody);
-    return { ok: true, url, mediaId };
-  } catch (e: any) {
-    if (e?.message?.includes("권한")) {
-      return { ok: false, error: e.message };
+    if (
+      typeof parsed?.url !== "string" ||
+      parsed.url.length === 0 ||
+      typeof parsed.id !== "string" ||
+      parsed.id.length === 0
+    ) {
+      return {
+        ok: false,
+        reason: "invalid_response",
+        error: "이미지 업로드 응답이 올바르지 않아요.",
+      };
     }
-    return { ok: false, error: e?.message ?? "네트워크 오류" };
+    return { ok: true, url: parsed.url, mediaId: parsed.id };
+  } catch (error: unknown) {
+    if (error instanceof ImagePermissionDeniedError) {
+      return { ok: false, reason: "permission_denied", error: error.message };
+    }
+    return {
+      ok: false,
+      reason: "request_failed",
+      error: error instanceof Error ? error.message : "네트워크 오류",
+    };
   }
 }
 
@@ -120,6 +185,6 @@ export async function pickAndUploadImageWithSource(
     const source = await onSourceSelect();
     return pickAndUploadImage(source);
   } catch {
-    return { ok: false, error: "취소됨" };
+    return { ok: false, reason: "cancelled", error: "취소됨" };
   }
 }

@@ -124,7 +124,7 @@ function Option({ label, description, icon, activeIcon, selected, onPress }: {
     >
       {Icon ? (
         <View style={styles.optionIcon}>
-          <Icon width={50} height={50} />
+          <Icon width={50} height={50} viewBox="0 0 54 54" />
         </View>
       ) : null}
       <View style={styles.optionCopy}>

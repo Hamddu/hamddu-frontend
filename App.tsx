@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Animated, Text, TouchableOpacity, View } from "react-native";
+import { Animated, Platform, Text, TouchableOpacity, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { DefaultTheme, NavigationContainer, getFocusedRouteNameFromRoute } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import { createIosTabNavigator } from "./src/components/IosTabNavigator";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { Provider as PaperProvider } from "react-native-paper";
 import type { SvgProps } from "react-native-svg";
@@ -38,10 +39,12 @@ import {
 import { useAuthStore } from "./src/store/authStore";
 import { getMyProfile } from "./src/api/users.api";
 import { registerForPushNotifications } from "./src/services/notifications";
+import { beginPushRegistrationLifecycle } from "./src/services/pushRegistrationLifecycle";
 import { useCounterStore } from "./src/store/counterStore";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const Tab = createBottomTabNavigator();
+const IosTab = createIosTabNavigator();
 const HomeStack = createNativeStackNavigator();
 const CommunityStack = createNativeStackNavigator();
 const ProfileStack = createNativeStackNavigator();
@@ -253,6 +256,17 @@ function MainTabs() {
   const isGuest = useAuthStore((s) => s.isGuest);
   const accessToken = useAuthStore((s) => s.accessToken);
 
+  if (Platform.OS === "ios" && Number.parseInt(Platform.Version, 10) >= 26) {
+    return (
+      <IosTab.Navigator initialRouteName={isGuest && !accessToken ? "Community" : "Home"}>
+        <IosTab.Screen name="Home" component={HomeStackNavigator} />
+        <IosTab.Screen name="Counter" component={CounterScreen} />
+        <IosTab.Screen name="Community" component={CommunityStackNavigator} />
+        <IosTab.Screen name="MyPage" component={ProfileStackNavigator} />
+      </IosTab.Navigator>
+    );
+  }
+
   return (
     <Tab.Navigator
       // 게스트는 홈 대신 바로 볼 수 있는 커뮤니티로 진입시킨다 — 첫 화면이 로그인 안내면
@@ -392,14 +406,10 @@ function AppInitializer({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!accessToken) return;
 
-    let cleanup: (() => void) | undefined;
-    registerForPushNotifications()
-      .then((unsubscribe) => {
-        cleanup = unsubscribe;
-      })
-      .catch((error) => console.warn("Failed to register push notifications", error));
-
-    return () => cleanup?.();
+    return beginPushRegistrationLifecycle(
+      registerForPushNotifications(),
+      (error) => console.warn("Failed to register push notifications", error),
+    );
   }, [accessToken]);
 
   return <>{children}</>;

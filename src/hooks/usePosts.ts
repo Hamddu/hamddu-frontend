@@ -1,4 +1,6 @@
+import { useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import axios from "axios";
 import { postsApi } from '../services/api';
 import { Post } from '../store/postStore';
@@ -65,6 +67,25 @@ export const useDeletePost = () => {
   });
 };
 
+type LikeMutationContext = {
+  readonly previousLists: Array<[readonly unknown[], Post[] | undefined]>;
+  readonly previousDetail: Post | undefined;
+};
+
+function restorePreviousLikeCaches(
+  queryClient: QueryClient,
+  postId: string,
+  context: LikeMutationContext | undefined,
+): void {
+  if (!context) return;
+  for (const [key, data] of context.previousLists) {
+    queryClient.setQueryData(key, data);
+  }
+  if (context.previousDetail) {
+    queryClient.setQueryData(postKeys.detail(postId), context.previousDetail);
+  }
+}
+
 export const useLikePost = () => {
   const queryClient = useQueryClient();
   return useMutation({
@@ -85,24 +106,18 @@ export const useLikePost = () => {
     },
     onError: (err, postId, context) => {
       if (axios.isAxiosError(err) && err.response?.status === 409) {
+        restorePreviousLikeCaches(queryClient, postId, context);
         queryClient.setQueryData<Post>(postKeys.detail(postId), (old) =>
-          old ? { ...old, likedByMe: true } : old
+          old ? { ...old, likeCount: Math.max(1, old.likeCount), likedByMe: true } : old
         );
         queryClient.setQueriesData<Post[]>({ queryKey: postKeys.lists() }, (old) =>
           old?.map((p) =>
-            p.id === postId ? { ...p, likedByMe: true } : p
+            p.id === postId ? { ...p, likeCount: Math.max(1, p.likeCount), likedByMe: true } : p
           )
         );
         return;
       }
-      if (context?.previousLists) {
-        for (const [key, data] of context.previousLists) {
-          queryClient.setQueryData(key, data);
-        }
-      }
-      if (context?.previousDetail) {
-        queryClient.setQueryData(postKeys.detail(postId), context.previousDetail);
-      }
+      restorePreviousLikeCaches(queryClient, postId, context);
     },
     onSuccess: (data, postId) => {
       queryClient.setQueryData<Post>(postKeys.detail(postId), (old) =>
@@ -129,16 +144,19 @@ export const useUnlikePost = () => {
       const previousDetail = queryClient.getQueryData<Post>(postKeys.detail(postId));
       queryClient.setQueriesData<Post[]>({ queryKey: postKeys.lists() }, (old) =>
         old?.map((p) =>
-          p.id === postId ? { ...p, likeCount: p.likeCount - 1, likedByMe: false } : p
+          p.id === postId
+            ? { ...p, likeCount: Math.max(0, p.likeCount - 1), likedByMe: false }
+            : p
         )
       );
       queryClient.setQueryData<Post>(postKeys.detail(postId), (old) =>
-        old ? { ...old, likeCount: old.likeCount - 1, likedByMe: false } : old
+        old ? { ...old, likeCount: Math.max(0, old.likeCount - 1), likedByMe: false } : old
       );
       return { previousLists, previousDetail };
     },
     onError: (err, postId, context) => {
       if (axios.isAxiosError(err) && err.response?.status === 404) {
+        restorePreviousLikeCaches(queryClient, postId, context);
         queryClient.setQueryData<Post>(postKeys.detail(postId), (old) =>
           old ? { ...old, likedByMe: false } : old
         );
@@ -149,14 +167,7 @@ export const useUnlikePost = () => {
         );
         return;
       }
-      if (context?.previousLists) {
-        for (const [key, data] of context.previousLists) {
-          queryClient.setQueryData(key, data);
-        }
-      }
-      if (context?.previousDetail) {
-        queryClient.setQueryData(postKeys.detail(postId), context.previousDetail);
-      }
+      restorePreviousLikeCaches(queryClient, postId, context);
     },
     onSuccess: (data, postId) => {
       queryClient.setQueryData<Post>(postKeys.detail(postId), (old) =>
@@ -176,12 +187,13 @@ export const useUnlikePost = () => {
 export const useToggleLike = () => {
   const likeMutation = useLikePost();
   const unlikeMutation = useUnlikePost();
+  const pendingPostIds = useRef(new Set<string>());
   const toggle = (post: Post) => {
-    if (post.likedByMe) {
-      unlikeMutation.mutate(post.id);
-    } else {
-      likeMutation.mutate(post.id);
-    }
+    if (pendingPostIds.current.has(post.id)) return;
+    pendingPostIds.current.add(post.id);
+    const mutation = post.likedByMe ? unlikeMutation : likeMutation;
+    const release = () => pendingPostIds.current.delete(post.id);
+    mutation.mutateAsync(post.id).then(release, release);
   };
   return { toggle, isPending: likeMutation.isPending || unlikeMutation.isPending };
 };

@@ -30,7 +30,15 @@ export async function registerForPushNotifications(): Promise<() => void> {
   }
 
   await sendToken(await getToken(messaging));
-  const stopTokenRefresh = onTokenRefresh(messaging, sendToken);
+  const stopTokenRefresh = onTokenRefresh(messaging, (token) => {
+    void sendToken(token).catch((error: unknown) => {
+      if (error instanceof Error) {
+        console.warn("Failed to register refreshed push token", error);
+        return;
+      }
+      console.warn("Failed to register refreshed push token with a non-Error rejection");
+    });
+  });
   const stopForegroundMessages = onMessage(messaging, (message) => {
     if (message.notification) {
       Alert.alert(message.notification.title ?? "Hamddu", message.notification.body);
