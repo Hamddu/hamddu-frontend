@@ -67,8 +67,12 @@ apiClient.interceptors.response.use(
         const newToken = await refreshAccessToken();
         original.headers.Authorization = `Bearer ${newToken}`;
         return apiClient(original);
-      } catch {
-        await useAuthStore.getState().logout();
+      } catch (refreshError) {
+        const refreshStatus =
+          refreshError instanceof axios.AxiosError ? refreshError.response?.status : undefined;
+        if (refreshStatus === 401 || refreshStatus === 403) {
+          await useAuthStore.getState().logout();
+        }
         return Promise.reject(error);
       }
     }

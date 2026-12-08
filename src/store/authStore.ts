@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { authStorage, AUTH_STORAGE_KEY } from './authStorage';
 
 interface AuthState {
   accessToken: string | null;
@@ -25,8 +25,6 @@ interface AuthState {
   logout: () => Promise<void>;
 }
 
-const AUTH_STORAGE_KEY = 'auth-storage';
-
 export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
@@ -44,12 +42,12 @@ export const useAuthStore = create<AuthState>()(
       exitGuestMode: () => set({ isGuest: false }),
       logout: async () => {
         set({ accessToken: null, refreshToken: null, surveyRequired: false, isGuest: false });
-        await AsyncStorage.removeItem(AUTH_STORAGE_KEY);
+        await authStorage.removeItem(AUTH_STORAGE_KEY);
       },
     }),
     {
       name: AUTH_STORAGE_KEY,
-      storage: createJSONStorage(() => AsyncStorage),
+      storage: createJSONStorage(() => authStorage),
       partialize: (state) => ({
         accessToken: state.accessToken,
         refreshToken: state.refreshToken,

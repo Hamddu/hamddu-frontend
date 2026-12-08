@@ -288,6 +288,8 @@ PODS:
     - ExpoModulesCore
   - ExpoScreenCapture (55.0.17):
     - ExpoModulesCore
+  - ExpoSecureStore (55.0.18):
+    - ExpoModulesCore
   - ExpoWebBrowser (55.0.19):
     - ExpoModulesCore
   - EXUpdatesInterface (55.1.6):
@@ -3253,6 +3255,7 @@ DEPENDENCIES:
   - ExpoModulesJSI (from `../node_modules/expo-modules-core`)
   - ExpoNotifications (from `../node_modules/expo-notifications/ios`)
   - ExpoScreenCapture (from `../node_modules/expo-screen-capture/ios`)
+  - ExpoSecureStore (from `../node_modules/expo-secure-store/ios`)
   - ExpoWebBrowser (from `../node_modules/expo-web-browser/ios`)
   - EXUpdatesInterface (from `../node_modules/expo-updates-interface/ios`)
   - fast_float (from `../node_modules/react-native/third-party-podspecs/fast_float.podspec`)
@@ -3422,6 +3425,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/expo-notifications/ios"
   ExpoScreenCapture:
     :path: "../node_modules/expo-screen-capture/ios"
+  ExpoSecureStore:
+    :path: "../node_modules/expo-secure-store/ios"
   ExpoWebBrowser:
     :path: "../node_modules/expo-web-browser/ios"
   EXUpdatesInterface:
@@ -3629,6 +3634,7 @@ SPEC CHECKSUMS:
   ExpoModulesJSI: 1685389cde9f19c40f98ca0ad46d4804471486cc
   ExpoNotifications: a0cfb0cd95fd477ff5b6fd86341da23c218eaf86
   ExpoScreenCapture: f94b996b19b6f72c18c4ef5702f195ed4db63114
+  ExpoSecureStore: 422f8e24d8ba1693600bc3720f0a71a17ddcbea0
   ExpoWebBrowser: 0e33184a4aab4459b24569c7ce0c5016f834e344
   EXUpdatesInterface: 4c11f4d1594526258f14d09817dc407acbf24e3b
   fast_float: b32c788ed9c6a8c584d114d0047beda9664e7cc6
@@ -3643,7 +3649,7 @@ SPEC CHECKSUMS:
   glog: 0456694f3aaf09460b660ea327cfc11defbeea4c
   GoogleDataTransport: a24e58982ab3ba2f64d79613e027fe7f57e88539
   GoogleUtilities: 766ace00c6b10d8148408f329d10c4f051931850
-  hermes-engine: f4e3ee3bbb7ac7b564c1de29bb9f59394fc57678
+  hermes-engine: f37e1d6f1eb198649a60b3f17b6f685a6ac12470
   libwebp: 02b23773aedb6ff1fd38cec7a77b81414c6842a8
   lottie-ios: 8f959969761e9c45d70353667d00af0e5b9cadb3
   lottie-react-native: 7696ee54db539844f215c7e1f37372ae3138f37d
