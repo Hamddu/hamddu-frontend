@@ -511,9 +511,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   fabText: { color: "#fff", fontSize: 15, fontWeight: "800" },
-  certContent: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 130 },
-  certRow: { gap: 8, marginBottom: 8 },
+  certContent: { paddingBottom: 130 },
+  certRow: { paddingHorizontal: 20, gap: 8, marginBottom: 8 },
   certHeader: {
+    paddingHorizontal: 20,
+    paddingTop: 24,
     marginBottom: 12,
   },
   certTitle: {
